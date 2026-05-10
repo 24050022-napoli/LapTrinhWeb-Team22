@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Quản trị - Tin Tức News</title>
+    <!-- Nhúng Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .sidebar-item.active { background-color: #374151; border-left: 4px solid #ef4444; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #888; border-radius: 10px; }
+        .image-preview { width: 100%; height: 100%; object-fit: cover; border-radius: 0.5rem; display: none; }
+    </style>
+</head>
+<body class="bg-[#f9fafb] text-gray-800 h-screen flex overflow-hidden">
+
+    <!-- Kiểm tra quyền truy cập -->
+    <script>
+        (function() {
+            const user = localStorage.getItem('currentUser');
+            const role = localStorage.getItem('currentRole');
+            if (!user || role !== 'admin') {
+                // Nếu chạy trong canvas có thể bị chặn redirect, dùng alert để báo
+                console.warn('Truy cập bị từ chối');
+                if (window.location.protocol !== 'blob:') {
+                    window.location.href = 'index.html';
+                }
+            }
+        })();
+    </script>
+
+    <!-- Sidebar Trái -->
+    <aside class="w-72 bg-gray-900 text-white min-h-screen hidden md:flex flex-col shadow-2xl">
+        <div class="p-6 border-b border-gray-800">
+            <div class="flex items-center space-x-3">
+                <div class="bg-red-600 p-2 rounded-lg">
+                    <i class="fas fa-newspaper text-xl"></i>
+                </div>
+                <span class="text-xl font-bold tracking-tight uppercase">Ban Biên Tập</span>
+            </div>
+        </div>
+
+        <nav class="flex-1 mt-6 px-4 space-y-2 overflow-y-auto custom-scrollbar">
+            <button onclick="switchTab('dashboard')" id="btn-dashboard" class="sidebar-item active w-full flex items-center p-3 rounded-lg transition-all hover:bg-gray-800">
+                <i class="fas fa-chart-line w-8 text-blue-400"></i>
+                <span>Bảng điều khiển</span>
+            </button>
+            <button onclick="switchTab('posts')" id="btn-posts" class="sidebar-item w-full flex items-center p-3 rounded-lg transition-all hover:bg-gray-800">
+                <i class="fas fa-plus-circle w-8 text-green-400"></i>
+                <span>Đăng bài viết</span>
+            </button>
+            <button onclick="switchTab('comments')" id="btn-comments" class="sidebar-item w-full flex items-center p-3 rounded-lg transition-all hover:bg-gray-800">
+                <i class="fas fa-comments w-8 text-purple-400"></i>
+                <span>Bình luận</span>
+            </button>
+            <button onclick="switchTab('users')" id="btn-users" class="sidebar-item w-full flex items-center p-3 rounded-lg transition-all hover:bg-gray-800">
+                <i class="fas fa-users w-8 text-pink-400"></i>
+                <span>Người dùng</span>
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-gray-800">
+            <button onclick="logoutAdmin()" class="w-full flex items-center p-3 rounded-lg text-gray-400 hover:text-white hover:bg-red-600/20 transition-all border border-transparent hover:border-red-500/50">
+                <i class="fas fa-sign-out-alt w-8"></i>
+                <span>Đăng xuất hệ thống</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+        <header class="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-8 shrink-0">
+            <h2 id="tab-title" class="text-xl font-bold text-gray-800">Bảng điều khiển</h2>
+            <div class="flex items-center space-x-4">
+                <div class="text-right hidden sm:block">
+                    <p class="text-sm font-bold text-gray-800 leading-none" id="admin-name">Admin</p>
+                    <p class="text-[10px] text-red-500 font-bold uppercase tracking-tighter">Quản trị viên</p>
+                </div>
+                <div class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center border-2 border-red-500">
+                    <i class="fas fa-user-shield text-red-500"></i>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-8 custom-scrollbar bg-[#f9fafb]">
+            
+            <!-- Dashboard Tab -->
+            <section id="tab-dashboard" class="tab-content space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center space-x-4">
+                        <div class="p-4 bg-blue-50 text-blue-500 rounded-xl"><i class="fas fa-users text-2xl"></i></div>
+                        <div>
+                            <p class="text-xs text-gray-400 font-bold uppercase">Tổng thành viên</p>
+                            <h3 class="text-3xl font-bold" id="count-users">0</h3>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center space-x-4">
+                        <div class="p-4 bg-purple-50 text-purple-500 rounded-xl"><i class="fas fa-comments text-2xl"></i></div>
+                        <div>
+                            <p class="text-xs text-gray-400 font-bold uppercase">Tổng bình luận</p>
+                            <h3 class="text-3xl font-bold" id="count-comments">0</h3>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Posts Tab -->
+            <section id="tab-posts" class="tab-content hidden">
+                <div class="max-w-4xl bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mx-auto">
+                    <div class="p-6 bg-gray-50 border-b border-gray-100">
+                        <h3 class="font-bold text-gray-800 uppercase tracking-wider text-sm">Soạn thảo bài viết mới</h3>
+                    </div>
+                    <form id="post-form" class="p-8 space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="space-y-2">
+                                <label class="text-sm font-bold text-gray-700 uppercase">Tiêu đề bài báo</label>
+                                <input id="post-title" type="text" required class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 outline-none" placeholder="...">
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-sm font-bold text-gray-700 uppercase">Chuyên mục</label>
+                                <select id="post-category" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 outline-none cursor-pointer">
+                                    <option>Thời sự</option><option>Kinh tế</option><option>Công nghệ</option><option>Giải trí</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Ảnh chính -->
+                        <div class="space-y-2">
+                            <label class="text-sm font-bold text-gray-700 uppercase block">Ảnh Thumbnail (Ảnh bìa)</label>
+                            <label for="main-file" class="flex flex-col items-center justify-center w-full h-56 border-2 border-gray-300 border-dashed rounded-xl cursor-pointer bg-gray-50 hover:bg-gray-100 transition-all relative overflow-hidden">
+                                <div id="main-placeholder" class="text-center">
+                                    <i class="fas fa-cloud-upload-alt text-4xl text-gray-300 mb-2"></i>
+                                    <p class="text-sm text-gray-500">Tải ảnh đại diện bài viết</p>
+                                </div>
+                                <img id="main-preview" src="#" class="image-preview absolute inset-0">
+                                <input id="main-file" type="file" accept="image/*" class="hidden" onchange="handleImage(this, 'main')" />
+                            </label>
+                        </div>
+
+                        <!-- 4 Ảnh nổi bật (Tính năng đã thêm) -->
+                        <div class="space-y-3">
+                            <label class="text-sm font-bold text-gray-700 uppercase block">Ảnh bổ sung trong nội dung (4 ảnh)</label>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                <label for="extra-1" class="aspect-square border-2 border-dashed border-gray-300 rounded-xl flex items-center justify-center cursor-pointer bg-gray-50 relative overflow-hidden group">
+                                    <div id="extra-1-placeholder" class="text-center">
+                                        <i class="fas fa-camera text-xl text-gray-400 group-hover:text-red-500"></i>
+                                        <p class="text-[9px] font-bold text-gray-400 uppercase mt-1">Ảnh 1</p>
+                                    </div>
+                                    <img id="extra-1-preview" src="#" class="image-preview absolute inset-0">
+                                    <input id="extra-1" type="file" accept="image/*" class="hidden" onchange="handleImage(this, 'extra-1')" />
+                                </label>
+                                <label for="extra-2" class="aspect-square border-2 border-dashed border-gray-300 rounded-xl flex items-center justify-center cursor-pointer bg-gray-50 relative overflow-hidden group">
+                                    <div id="extra-2-placeholder" class="text-center"><i class="fas fa-plus text-gray-300"></i></div>
+                                    <img id="extra-2-preview" src="#" class="image-preview absolute inset-0">
+                                    <input id="extra-2" type="file" accept="image/*" class="hidden" onchange="handleImage(this, 'extra-2')" />
+                                </label>
+                                <label for="extra-3" class="aspect-square border-2 border-dashed border-gray-300 rounded-xl flex items-center justify-center cursor-pointer bg-gray-50 relative overflow-hidden group">
+                                    <div id="extra-3-placeholder" class="text-center"><i class="fas fa-plus text-gray-300"></i></div>
+                                    <img id="extra-3-preview" src="#" class="image-preview absolute inset-0">
+                                    <input id="extra-3" type="file" accept="image/*" class="hidden" onchange="handleImage(this, 'extra-3')" />
+                                </label>
+                                <label for="extra-4" class="aspect-square border-2 border-dashed border-gray-300 rounded-xl flex items-center justify-center cursor-pointer bg-gray-50 relative overflow-hidden group">
+                                    <div id="extra-4-placeholder" class="text-center"><i class="fas fa-plus text-gray-300"></i></div>
+                                    <img id="extra-4-preview" src="#" class="image-preview absolute inset-0">
+                                    <input id="extra-4" type="file" accept="image/*" class="hidden" onchange="handleImage(this, 'extra-4')" />
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-sm font-bold text-gray-700 uppercase">Tóm tắt</label>
+                            <textarea id="post-summary" rows="2" required class="w-full px-4 py-3 border border-gray-200 rounded-xl outline-none resize-none"></textarea>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-sm font-bold text-gray-700 uppercase">Nội dung chi tiết</label>
+                            <textarea id="post-content" rows="6" required class="w-full px-4 py-3 border border-gray-200 rounded-xl outline-none resize-none"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full bg-red-600 text-white py-4 rounded-xl font-bold shadow-lg hover:bg-red-700 transition-all uppercase">Xuất bản bài viết</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Comments Tab -->
+            <section id="tab-comments" class="tab-content hidden">
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <table class="w-full text-left">
+                        <thead class="bg-gray-50 border-b text-[10px] font-bold uppercase text-gray-400">
+                            <tr><th class="p-4">Người dùng</th><th class="p-4">Nội dung bình luận</th><th class="p-4 text-right">Xóa</th></tr>
+                        </thead>
+                        <tbody id="comments-list"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Users Tab -->
+            <section id="tab-users" class="tab-content hidden">
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <table class="w-full text-left">
+                        <thead class="bg-gray-50 border-b text-[10px] font-bold uppercase text-gray-400">
+                            <tr><th class="p-4">Họ tên</th><th class="p-4">Username</th><th class="p-4">Quyền</th></tr>
+                        </thead>
+                        <tbody id="users-list"></tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        // Quản lý ảnh
+        let imagesData = { main: "", extra1: "", extra2: "", extra3: "", extra4: "" };
+
+        function handleImage(input, type) {
+            const preview = document.getElementById(type + '-preview');
+            const placeholder = document.getElementById(type + '-placeholder');
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const data = e.target.result;
+                    if (type === 'main') imagesData.main = data;
+                    else if (type.includes('extra-1')) imagesData.extra1 = data;
+                    else if (type.includes('extra-2')) imagesData.extra2 = data;
+                    else if (type.includes('extra-3')) imagesData.extra3 = data;
+                    else if (type.includes('extra-4')) imagesData.extra4 = data;
+
+                    preview.src = data;
+                    preview.style.display = 'block';
+                    placeholder.style.display = 'none';
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+            document.querySelectorAll('.sidebar-item').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.remove('hidden');
+            document.getElementById('btn-' + tab).classList.add('active');
+            
+            if(tab === 'comments') renderComments();
+            if(tab === 'users') renderUsers();
+        }
+
+        function renderComments() {
+            const container = document.getElementById('comments-list');
+            container.innerHTML = "";
+            let count = 0;
+            for (let i = 0; i < localStorage.length; i++) {
+                let key = localStorage.key(i);
+                if (key.startsWith('comments_post_')) {
+                    const list = JSON.parse(localStorage.getItem(key));
+                    list.forEach(c => {
+                        count++;
+                        container.innerHTML += `
+                            <tr class="border-b border-gray-50 text-sm">
+                                <td class="p-4 font-bold text-gray-700">${c.author}</td>
+                                <td class="p-4 text-gray-500">${c.content}</td>
+                                <td class="p-4 text-right">
+                                    <button onclick="delCmt('${key}', ${c.id})" class="text-red-400 hover:text-red-600"><i class="fas fa-trash"></i></button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+            }
+            if(count === 0) container.innerHTML = "<tr><td colspan='3' class='p-10 text-center text-gray-400 italic'>Chưa có bình luận nào.</td></tr>";
+        }
+
+        function delCmt(key, id) {
+            if(confirm("Xóa bình luận này?")) {
+                let list = JSON.parse(localStorage.getItem(key));
+                list = list.filter(x => x.id !== id);
+                localStorage.setItem(key, JSON.stringify(list));
+                renderComments();
+                updateStats();
+            }
+        }
+
+        function renderUsers() {
+            const users = JSON.parse(localStorage.getItem('usersList')) || [];
+            document.getElementById('users-list').innerHTML = users.map(u => `
+                <tr class="border-b text-sm">
+                    <td class="p-4 font-bold">${u.displayName}</td>
+                    <td class="p-4 text-gray-500">${u.username}</td>
+                    <td class="p-4"><span class="px-2 py-0.5 bg-gray-100 rounded text-[10px] font-bold uppercase">${u.role}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function updateStats() {
+            const users = JSON.parse(localStorage.getItem('usersList')) || [];
+            document.getElementById('count-users').innerText = users.length;
+            let total = 0;
+            for(let i=0; i<localStorage.length; i++) {
+                if(localStorage.key(i).startsWith('comments_post_')) total += JSON.parse(localStorage.getItem(localStorage.key(i))).length;
+            }
+            document.getElementById('count-comments').innerText = total;
+        }
+
+        // HÀM ĐĂNG XUẤT QUAN TRỌNG
+        function logoutAdmin() {
+            if(confirm("Bạn có chắc chắn muốn đăng xuất khỏi trang Quản trị?")) {
+                localStorage.removeItem('currentUser');
+                localStorage.removeItem('currentRole');
+                // Quay lại trang login
+                window.location.href = 'login.html';
+            }
+        }
+
+        document.getElementById('post-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            alert("Đã xuất bản bài viết thành công!");
+            this.reset();
+            document.querySelectorAll('.image-preview').forEach(img => img.style.display = 'none');
+            document.querySelectorAll('[id$="-placeholder"]').forEach(p => p.style.display = 'flex');
+        });
+
+        window.onload = function() {
+            document.getElementById('admin-name').innerText = localStorage.getItem('currentUser') || "Admin";
+            updateStats();
+        }
+    </script>
+</body>
+</html>

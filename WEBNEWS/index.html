@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đọc báo - Tin Tức News</title>
+    <!-- Nhúng Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Roboto', sans-serif; }
+        .heading-red-box {
+            display: inline-block;
+            background-color: #d9230f;
+            color: white;
+            font-weight: 700;
+            padding: 4px 12px;
+            text-transform: uppercase;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+        }
+        .news-card { transition: all 0.2s ease-in-out; }
+        .news-card:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .news-card:hover h1, .news-card:hover h3 { color: #d9230f; }
+        .img-container { overflow: hidden; }
+        .img-container img { transition: transform 0.5s ease; }
+        .news-card:hover .img-container img { transform: scale(1.05); }
+        
+        /* CSS cho menu active */
+        .nav-item.active {
+            color: #d9230f;
+            border-bottom: 3px solid #d9230f;
+        }
+        
+        /* Cắt chữ */
+        .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+        /* Hiệu ứng mượt mà cho thanh tab nổi bật */
+        #highlight-tab { transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out; }
+        .show-tab { transform: translateY(0); opacity: 1; }
+        .hide-tab { transform: translateY(-100%); opacity: 0; pointer-events: none; }
+    </style>
+</head>
+<body class="bg-[#f4f4f4] text-gray-800">
+
+    <!-- Top Bar -->
+    <div class="bg-white border-b hidden md:block relative z-50">
+        <div class="max-w-6xl mx-auto px-4 h-12 flex items-center justify-between text-xs text-gray-500">
+            <div><span id="current-date" class="font-medium"></span></div>
+            <!-- Khu vực hiển thị Tên Đăng Nhập -->
+            <div id="auth-section" class="flex items-center gap-4 h-full"></div>
+        </div>
+    </div>
+
+    <!-- Header chính -->
+    <header class="bg-white shadow-sm sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <!-- Nút Quay lại trang chủ (Sẽ ẩn ở trang chủ, hiện ở trang bài viết) -->
+                <a href="javascript:void(0)" id="back-btn" onclick="goHome()" class="hidden text-gray-500 hover:text-[#d9230f] transition font-medium flex items-center gap-2">
+                    <i class="fas fa-arrow-left"></i> <span class="hidden sm:inline">Quay lại</span>
+                </a>
+                <div id="header-divider" class="hidden h-6 w-px bg-gray-300 sm:block"></div>
+                <a href="javascript:void(0)" onclick="goHome(); filterCategory('Tất cả');" class="flex items-center gap-2 cursor-pointer">
+                    <div class="bg-[#d9230f] text-white font-black text-2xl px-2 py-0.5 rounded shadow">BÁO</div>
+                    <div class="flex flex-col leading-none mt-1">
+                        <span class="font-black text-[22px] tracking-tight text-[#d9230f] uppercase">Tin Tức News</span>
+                    </div>
+                </a>
+            </div>
+            
+            <div class="hidden md:flex flex-1 max-w-lg mx-8">
+                <div class="relative w-full">
+                    <input type="text" id="search-input" placeholder="Tìm kiếm tin tức..." class="w-full bg-gray-100 border border-gray-200 focus:bg-white focus:border-[#d9230f] rounded-full py-2 px-4 pr-10 outline-none text-sm transition-colors">
+                    <button class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#d9230f]"><i class="fas fa-search"></i></button>
+                </div>
+            </div>
+            
+            <div class="md:hidden flex items-center gap-4 relative z-50">
+                <div id="mobile-auth-section"></div>
+                <button class="text-gray-600 text-2xl"><i class="fas fa-bars"></i></button>
+            </div>
+        </div>
+        
+        <!-- Menu -->
+        <nav class="border-t hidden md:block bg-white">
+            <div class="max-w-6xl mx-auto px-4">
+                <ul id="main-nav" class="flex items-center gap-6 text-[15px] font-bold text-gray-700 h-11 overflow-x-auto whitespace-nowrap">
+                    <li><a href="javascript:void(0)" data-cat="Tất cả" onclick="goHome(); filterCategory('Tất cả')" class="nav-item active hover:text-[#d9230f] flex items-center h-11 transition-colors cursor-pointer"><i class="fas fa-home text-lg"></i></a></li>
+                    <li><a href="javascript:void(0)" data-cat="Thời sự" onclick="goHome(); filterCategory('Thời sự')" class="nav-item hover:text-[#d9230f] flex items-center h-11 transition-colors cursor-pointer">Thời sự</a></li>
+                    <li><a href="javascript:void(0)" data-cat="Kinh tế" onclick="goHome(); filterCategory('Kinh tế')" class="nav-item hover:text-[#d9230f] flex items-center h-11 transition-colors cursor-pointer">Kinh tế</a></li>
+                    <li><a href="javascript:void(0)" data-cat="Thế giới" onclick="goHome(); filterCategory('Thế giới')" class="nav-item hover:text-[#d9230f] flex items-center h-11 transition-colors cursor-pointer">Thế giới</a></li>
+                    <li><a href="javascript:void(0)" data-cat="Thể thao" onclick="goHome(); filterCategory('Thể thao')" class="nav-item hover:text-[#d9230f] flex items-center h-11 transition-colors cursor-pointer">Thể thao</a></li>
+                    <li><a href="javascript:void(0)" data-cat="Giải trí" onclick="goHome(); filterCategory('Giải trí')" class="nav-item hover:text-[#d9230f] flex items-center h-11 transition-colors cursor-pointer">Giải trí</a></li>
+                    <li><a href="javascript:void(0)" data-cat="Công nghệ" onclick="goHome(); filterCategory('Công nghệ')" class="nav-item hover:text-[#d9230f] flex items-center h-11 transition-colors cursor-pointer">Công nghệ</a></li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <!-- THANH TAB TIÊU ĐỀ NỔI BẬT (Tự động hiện khi cuộn trang) -->
+    <div id="highlight-tab" class="bg-[#d9230f] text-white py-2.5 fixed top-[64px] left-0 w-full z-30 shadow-md hide-tab">
+        <div class="max-w-4xl mx-auto px-4 flex items-center justify-between gap-4">
+            <span id="tab-category" class="font-bold uppercase text-[11px] bg-white text-[#d9230f] px-2 py-1 rounded shadow-sm whitespace-nowrap">Chuyên mục</span>
+            <span id="tab-title" class="font-medium text-sm md:text-base truncate flex-1">Đang tải tiêu đề...</span>
+            <div class="flex gap-4 text-white/80">
+                <i class="fab fa-facebook cursor-pointer hover:text-white transition"></i>
+                <i class="fas fa-bookmark cursor-pointer hover:text-white transition"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nội dung chính -->
+    <main class="max-w-6xl mx-auto px-4 py-6 min-h-[80vh]">
+        
+        <!-- ==========================================
+             KHU VỰC 1: DANH SÁCH TRANG CHỦ 
+             ========================================== -->
+        <div id="home-view" class="bg-white shadow-sm rounded-lg p-4 md:p-6 block">
+            <div id="category-title-container" class="hidden">
+                <h2 id="category-title" class="heading-red-box">Chuyên mục</h2>
+            </div>
+
+            <!-- Bài viết nổi bật -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8" id="hero-section">
+                <div class="lg:col-span-2" id="hero-main"></div>
+                <div class="flex flex-col gap-4" id="hero-side"></div>
+            </div>
+
+            <div class="w-full h-px bg-gray-200 mb-6" id="divider-line"></div>
+            
+            <div>
+                <div id="recent-news-title">
+                    <h2 class="heading-red-box">Danh sách tin tức</h2>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Danh sách lưới -->
+                    <div class="lg:col-span-2 flex flex-col gap-5" id="news-list"></div>
+                    
+                    <div class="sticky top-28 h-fit hidden lg:flex flex-col gap-6">
+                        <!-- Widget Mới Nhất -->
+                        <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                            <div>
+                                <h3 class="heading-red-box !text-sm !py-1.5 !px-3">Đọc nhiều nhất</h3>
+                            </div>
+                            <div id="latest-news-widget" class="flex flex-col"></div>
+                            <a href="javascript:void(0)" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="block text-center text-sm font-bold text-gray-500 hover:text-[#d9230f] mt-4 pt-3 border-t border-gray-100 transition">Lên đầu trang</a>
+                        </div>
+
+                        <!-- Widget Từ khóa thịnh hành -->
+                        <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+                            <h3 class="font-bold text-lg mb-4 border-b border-gray-200 pb-2">Từ khóa thịnh hành</h3>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="px-3 py-1.5 bg-gray-100 rounded-lg text-sm text-gray-700 font-medium cursor-pointer hover:bg-[#d9230f] hover:text-white transition">#AI_2026</span>
+                                <span class="px-3 py-1.5 bg-gray-100 rounded-lg text-sm text-gray-700 font-medium cursor-pointer hover:bg-[#d9230f] hover:text-white transition">#GiáVàng</span>
+                                <span class="px-3 py-1.5 bg-gray-100 rounded-lg text-sm text-gray-700 font-medium cursor-pointer hover:bg-[#d9230f] hover:text-white transition">#BóngĐáVN</span>
+                                <span class="px-3 py-1.5 bg-gray-100 rounded-lg text-sm text-gray-700 font-medium cursor-pointer hover:bg-[#d9230f] hover:text-white transition">#ChuyểnĐổiSố</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             KHU VỰC 2: GIAO DIỆN ĐỌC BÀI VIẾT CHI TIẾT
+             ========================================== -->
+        <div id="post-view" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                
+                <!-- Nội dung chính bài viết VÀ Bình luận -->
+                <div class="lg:col-span-2">
+                    <!-- Chi tiết bài viết -->
+                    <div class="bg-white rounded-xl p-6 md:p-10 border border-gray-200 shadow-sm" id="post-content">
+                        <!-- JS sẽ render bài viết vào đây -->
+                    </div>
+
+                    <!-- Khu vực Bình luận -->
+                    <div class="bg-white shadow-sm rounded-2xl p-6 md:p-10 border border-gray-200 mt-6" id="comments-section">
+                        <h3 class="text-xl font-bold text-gray-900 mb-6 border-b pb-3">Ý kiến bạn đọc (<span id="comment-count" class="text-[#d9230f]">0</span>)</h3>
+                        
+                        <!-- Container khung nhập bình luận -->
+                        <div id="comment-form-container" class="mb-10"></div>
+
+                        <!-- Danh sách các bình luận động -->
+                        <div id="comments-list" class="flex flex-col gap-6"></div>
+                    </div>
+                </div>
+
+                <!-- Sidebar bài viết -->
+                <div class="sticky top-28 h-fit hidden lg:flex flex-col gap-6">
+                    <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+                        <div class="border-b-[2px] border-[#d9230f] pb-2 mb-5 w-max">
+                            <h3 class="font-black text-lg text-[#d9230f] uppercase tracking-wide">Tin Nổi Bật</h3>
+                        </div>
+                        <div id="post-sidebar-news" class="flex flex-col gap-5">
+                            <!-- Sidebar items sẽ render vào đây -->
+                        </div>
+                    </div>
+                    
+                    <!-- Banner Quảng cáo -->
+                    <div class="bg-gray-100 rounded-2xl overflow-hidden shadow-sm relative group cursor-pointer aspect-[4/5]">
+                        <div class="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors z-10"></div>
+                        <div class="absolute bottom-4 text-center w-full z-20 px-4">
+                            <p class="text-white text-xs font-bold uppercase mb-1">Quảng cáo</p>
+                            <p class="text-white font-bold text-lg">Khám phá ngay<br>Bộ sưu tập mới nhất</p>
+                        </div>
+                        <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&q=80&w=400" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER ĐỒNG BỘ -->
+    <footer class="bg-white border-t border-gray-200 mt-12 pt-10 pb-6 text-[14px] text-gray-600">
+        <div class="max-w-6xl mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-8">
+                <div class="flex flex-col gap-3">
+                    <a href="javascript:void(0)" onclick="goHome()" class="flex items-center gap-2 mb-2">
+                        <div class="bg-[#d9230f] text-white font-black text-2xl px-2 py-0.5 rounded shadow">BÁO</div>
+                        <span class="font-black text-xl tracking-tight text-[#d9230f] uppercase">Tin Tức News</span>
+                    </a>
+                    <p><strong>Tổng biên tập:</strong> Nguyễn Văn Admin</p>
+                    <p><strong>Giấy phép báo chí:</strong> Số 123/GP-BTTTT</p>
+                    <p class="mt-2 text-gray-500">© 2026 Bản quyền thuộc về Báo Tin Tức News.</p>
+                </div>
+                <div class="flex flex-col gap-3">
+                    <h4 class="font-bold text-gray-800 text-base uppercase mb-1 border-b border-gray-200 pb-2 w-max">Liên hệ</h4>
+                    <p class="flex items-center gap-2"><i class="fas fa-phone-alt w-5 text-[#d9230f]"></i> 1900 1234</p>
+                    <p class="flex items-center gap-2"><i class="fas fa-envelope w-5 text-[#d9230f]"></i> toasoan@tintucnews.vn</p>
+                </div>
+                <div class="flex flex-col gap-4">
+                    <h4 class="font-bold text-gray-800 text-base uppercase border-b border-gray-200 pb-2 w-max">Tải ứng dụng</h4>
+                    <div class="flex flex-row lg:flex-col gap-3">
+                        <a href="javascript:void(0)" class="bg-gray-800 text-white px-4 py-2 rounded-lg flex items-center gap-3 hover:bg-gray-700 transition w-fit"><i class="fab fa-apple text-2xl"></i><div class="text-left"><p class="text-[10px] text-gray-300 leading-none">Tải trên</p><p class="text-sm font-bold leading-none mt-1">App Store</p></div></a>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-3">
+                    <h4 class="font-bold text-gray-800 text-base uppercase mb-1 border-b border-gray-200 pb-2 w-max">Theo dõi chúng tôi</h4>
+                    <div class="flex gap-3 mb-2">
+                        <a href="javascript:void(0)" class="w-10 h-10 bg-[#1877F2] text-white flex items-center justify-center rounded-full hover:opacity-80 transition"><i class="fab fa-facebook-f text-lg"></i></a>
+                        <a href="javascript:void(0)" class="w-10 h-10 bg-[#FF0000] text-white flex items-center justify-center rounded-full hover:opacity-80 transition"><i class="fab fa-youtube text-lg"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-gray-200 pt-6 mt-2 flex flex-col md:flex-row items-center justify-between gap-4 text-[13px]">
+                <p class="text-gray-400 text-center md:text-right font-medium">Ghi rõ nguồn "Báo Tin Tức News" khi phát hành lại thông tin từ website này.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- SCRIPT CHÍNH -->
+    <script>
+        // Cài đặt ngày tháng
+        document.getElementById('current-date').textContent = new Date().toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        
+        let allNews = [];
+        let currentViewedPostId = null;
+
+        // ==========================================
+        // DỮ LIỆU MẪU 30 BÀI BÁO CHI TIẾT (ĐÃ THÊM PHẦN CONTENT)
+        // ==========================================
+        const fallbackData = [
+            { 
+                id: "1", category: "Thời sự", title: "Dự án Vành đai 4 Vùng Thủ đô: Đẩy nhanh tiến độ thi công trước mùa mưa bão", 
+                summary: "Các nhà thầu đang tập trung tối đa nhân lực, máy móc và thiết bị chuyên dụng để thi công các hạng mục quan trọng của tuyến đường Vành đai 4 trước khi bước vào cao điểm mùa mưa năm nay.", 
+                content: "<p>Theo đánh giá từ Bộ Giao thông Vận tải, dự án đang bám sát tiến độ đề ra nhờ sự chỉ đạo quyết liệt từ Chính phủ và sự phối hợp đồng bộ của các tỉnh thành trong công tác đền bù, giải phóng mặt bằng.</p><p>Tại các công trường trọng điểm qua địa phận Hà Nội, Hưng Yên và Bắc Ninh, hàng ngàn kỹ sư và công nhân đang duy trì nhịp độ làm việc '3 ca, 4 kíp' xuyên đêm, quyết tâm không để điều kiện thời tiết làm gián đoạn tiến độ chung.</p><p>Tuyến đường huyết mạch này mang tầm vóc chiến lược, không chỉ giải quyết bài toán ùn tắc giao thông kéo dài nhiều năm qua tại các cửa ngõ thủ đô, mà còn mở ra dư địa khổng lồ cho phát triển công nghiệp, logistics và đô thị hóa thông minh cho toàn bộ Vùng kinh tế trọng điểm Bắc Bộ trong thập kỷ tới.</p>",
+                image: "https://picsum.photos/seed/news1/800/600", publisher: "Báo Chính Phủ", time: "1 giờ trước" 
+            },
+            { 
+                id: "2", category: "Kinh tế", title: "Giá vàng trong nước lập đỉnh mới lịch sử, vượt xa mốc 85 triệu đồng/lượng", 
+                summary: "Sáng nay, thị trường kim loại quý trong nước tiếp tục chứng kiến đà tăng phi mã chưa từng có, giá vàng SJC chính thức xô đổ mọi kỷ lục trước đó để thiết lập đỉnh mới.", 
+                content: "<p>Nguyên nhân chính bắt nguồn từ những biến động địa chính trị phức tạp trên thế giới khiến giới đầu tư quốc tế đổ xô tìm kiếm hầm trú ẩn an toàn, kéo theo giá vàng thế giới tăng vọt. Cùng với đó, nguồn cung vàng miếng trong nước đang có dấu hiệu khan hiếm cục bộ trước nhu cầu tích trữ ngày càng cao của người dân.</p><p>Ngân hàng Nhà nước cho biết đang theo dõi sát sao diễn biến thị trường và sẵn sàng triển khai các phiên đấu thầu vàng quy mô lớn để tăng nguồn cung, thu hẹp khoảng cách với giá thế giới. Các chuyên gia kinh tế hàng đầu liên tục đưa ra khuyến cáo người dân và nhà đầu tư nhỏ lẻ cần hết sức thận trọng, tuyệt đối không sử dụng đòn bẩy tài chính để lướt sóng vàng trong thời điểm cực kỳ nhạy cảm và khó đoán định này.</p>",
+                image: "https://picsum.photos/seed/eco1/800/600", publisher: "Kinh Tế Sài Gòn", time: "2 giờ trước" 
+            },
+            { 
+                id: "3", category: "Công nghệ", title: "OpenAI ra mắt mô hình AI thế hệ mới với khả năng suy luận logic vượt trội", 
+                summary: "Công ty công nghệ đứng sau siêu trí tuệ nhân tạo ChatGPT vừa chính thức trình làng phiên bản mô hình ngôn ngữ lớn tiên tiến nhất của mình, tạo ra một cơn chấn động thực sự trong giới công nghệ toàn cầu.", 
+                content: "<p>Phiên bản mới này không chỉ là một cỗ máy xử lý văn bản thông thường mà đã đạt tới khả năng 'suy luận đa phương thức' toàn diện, có thể tiếp nhận và phân tích đồng thời hình ảnh, video, âm thanh và mã nguồn phức tạp theo thời gian thực.</p><p>Theo các bài kiểm tra độc lập, AI mới đã vượt qua hàng loạt kỳ thi khắt khe của con người trong các lĩnh vực y khoa, luật pháp và lập trình phần mềm với điểm số gần như tuyệt đối. Sự kiện này một lần nữa làm nóng lên các cuộc tranh luận gay gắt về đạo đức AI, an toàn dữ liệu cá nhân, và nguy cơ mất việc làm hàng loạt ở các ngành nghề tri thức, buộc các nhà lập pháp quốc tế phải nhanh chóng vào cuộc.</p>",
+                image: "https://picsum.photos/seed/tech1/800/600", publisher: "Nhịp Sống Số", time: "3 giờ trước" 
+            },
+            { 
+                id: "4", category: "Thể thao", title: "Đội tuyển Việt Nam chuẩn bị kỹ lưỡng chiến thuật cho vòng loại Asian Cup 2027", 
+                summary: "Dưới cái nắng gắt của mùa hè, Huấn luyện viên trưởng cùng các tuyển thủ quốc gia vẫn đang miệt mài trải qua những chuỗi ngày rèn thể lực và chiến thuật với cường độ khắc nghiệt nhất.", 
+                content: "<p>Mục tiêu duy nhất của toàn đội lúc này là giành trọn vẹn điểm số trong hai loạt trận có ý nghĩa sống còn sắp tới để mở toang cánh cửa đi tiếp. Ban huấn luyện đang tiến hành một cuộc cách mạng về chiến thuật, ráo riết thử nghiệm các sơ đồ linh hoạt chuyển đổi giữa phòng ngự phản công và kiểm soát bóng chủ động.</p><p>Sự xuất hiện của những nhân tố trẻ triển vọng thi đấu bên cạnh dàn cựu binh dạn dày kinh nghiệm đang tạo ra một luồng gió mới, hứa hẹn sẽ mang lại những pha phối hợp đột biến, tốc độ và giàu tính sáng tạo nhằm đánh bại những đối thủ sừng sỏ trong khu vực châu lục.</p>",
+                image: "https://picsum.photos/seed/sport1/800/600", publisher: "Thể Thao 247", time: "4 giờ trước" 
+            },
+            { 
+                id: "5", category: "Thế giới", title: "Hội nghị Thượng đỉnh G7: Thống nhất gói hành động khẩn cấp về biến đổi khí hậu", 
+                summary: "Tại kỳ họp thượng đỉnh diễn ra ở châu Âu, các nguyên thủ quốc gia của nhóm G7 đã đi đến một thỏa thuận mang tính bước ngoặt nhằm cứu vãn tình trạng nóng lên toàn cầu đang ngày càng vượt tầm kiểm soát.", 
+                content: "<p>Trọng tâm của thỏa thuận là bản cam kết loại bỏ hoàn toàn việc sử dụng than đá để sản xuất điện vào trước năm 2035, đồng thời thiết lập một siêu quỹ khí hậu trị giá hàng trăm tỷ USD. Nguồn quỹ này sẽ được phân bổ trực tiếp cho các quốc gia đang phát triển và các quốc đảo nhỏ bé để giúp họ xây dựng đê điều chống nước biển dâng, phục hồi hệ sinh thái rừng nhiệt đới.</p><p>Tổng thư ký Liên Hợp Quốc đã hoan nghênh quyết định này, nhưng cũng cảnh báo rằng lời hứa trên giấy cần phải được hiện thực hóa bằng hành động đo lường được ngay trong năm nay.</p>",
+                image: "https://picsum.photos/seed/world1/800/600", publisher: "Tuổi Trẻ", time: "5 giờ trước" 
+            },
+            { id: "6", category: "Giải trí", title: "Bộ phim điện ảnh độc lập Việt Nam đoạt giải thưởng lớn tại Liên hoan phim Cannes", summary: "Làng điện ảnh Việt Nam vừa đón nhận một tin vui vô bờ bến khi tác phẩm mang đậm bản sắc văn hóa dân gian đã xuất sắc được vinh danh tại hạng mục quan trọng của LHP Cannes.", content: "<p>Lấy bối cảnh miền núi phía Bắc với những khung hình đại cảnh hùng vĩ và câu chuyện tâm lý xã hội sâu sắc, bộ phim đã chinh phục hoàn toàn hội đồng giám khảo quốc tế vô cùng khó tính. Giới phê bình điện ảnh thế giới đã dành những mỹ từ trân trọng nhất để khen ngợi cách kể chuyện phi tuyến tính đầy tinh tế.</p>", image: "https://picsum.photos/seed/ent1/800/600", publisher: "Giải Trí Việt", time: "6 giờ trước" },
+            { id: "7", category: "Thời sự", title: "Khai mạc trọng thể kỳ họp thứ 7 Quốc hội khóa XV với nhiều nội dung nóng", summary: "Sáng nay, kỳ họp thường lệ thứ 7 của Quốc hội khóa XV đã chính thức khai mạc, thu hút sự theo dõi sát sao của hàng triệu cử tri và đồng bào cả nước.", content: "<p>Đây được đánh giá là một trong những kỳ họp mang ý nghĩa then chốt của cả nhiệm kỳ, với khối lượng công việc khổng lồ liên quan đến việc rà soát, sửa đổi và thông qua các dự án luật đặc biệt quan trọng như Luật Đất đai (sửa đổi), Luật Kinh doanh Bất động sản và Luật Bảo hiểm xã hội.</p>", image: "https://picsum.photos/seed/news2/800/600", publisher: "VTV News", time: "7 giờ trước" },
+            { id: "8", category: "Kinh tế", title: "Xuất khẩu nông sản Việt Nam bứt phá ngoạn mục, thu về hàng tỷ USD trong quý II", summary: "Báo cáo mới nhất từ Bộ NN&PTNT cho thấy một bức tranh cực kỳ tươi sáng khi kim ngạch xuất khẩu nông lâm thủy sản trong quý II đã ghi nhận mức tăng trưởng hai con số.", content: "<p>Các mặt hàng thế mạnh truyền thống như gạo, cà phê và hạt tiêu tiếp tục giữ vững vị trí độc tôn về sản lượng xuất khẩu. Đặc biệt, mặt hàng sầu riêng và trái cây chế biến sâu đã tạo ra cơn sốt lớn tại thị trường Trung Quốc và bắt đầu thâm nhập sâu vào châu Âu, Mỹ.</p>", image: "https://picsum.photos/seed/eco2/800/600", publisher: "Diễn Đàn Doanh Nghiệp", time: "8 giờ trước" },
+            { id: "9", category: "Thế giới", title: "Cột mốc mới của nhân loại: NASA phóng thành công tàu thăm dò lên sao Hỏa", summary: "Cơ quan Hàng không và Vũ trụ Hoa Kỳ (NASA) vừa làm nức lòng giới khoa học khi thực hiện thành công vụ phóng tàu thăm dò sao Hỏa quy mô nhất từ trước đến nay.", content: "<p>Chiếc tàu vũ trụ khổng lồ mang theo robot tự hành thế hệ mới và một loạt các phòng thí nghiệm thu nhỏ đã rời bệ phóng an toàn. Điểm khác biệt lớn nhất của sứ mệnh lần này là mũi khoan siêu sâu được thiết kế đặc biệt để xuyên qua lớp băng vĩnh cửu, nhằm tìm kiếm vi sinh vật cổ đại.</p>", image: "https://picsum.photos/seed/world2/800/600", publisher: "Khoa Học & Đời Sống", time: "9 giờ trước" },
+            { id: "10", category: "Thể thao", title: "Tâm điểm cuối tuần: Trận đại chiến rực lửa định đoạt ngôi vương tại Ngoại hạng Anh", summary: "Cuối tuần này, mọi ngả đường của những người hâm mộ túc cầu giáo trên toàn thế giới sẽ hướng về xứ sở sương mù để chứng kiến trận chung kết sớm của Ngoại hạng Anh.", content: "<p>Hai câu lạc bộ đang so kè từng điểm số trên đỉnh bảng xếp hạng sẽ bước vào cuộc đối đầu trực tiếp, nơi kết quả của 90 phút thi đấu có thể định đoạt toàn bộ nỗ lực của một năm trời. Cả hai vị chiến lược gia tài ba đều đang giấu kín các bài đánh chiến thuật trong những buổi tập kín.</p>", image: "https://picsum.photos/seed/sport2/800/600", publisher: "Bóng Đá Plus", time: "10 giờ trước" },
+            { id: "11", category: "Giải trí", title: "Concert toàn cầu của siêu sao nhạc Pop Taylor Swift cháy vé chỉ sau 5 phút mở bán", summary: "Sức hút của nữ hoàng nhạc Pop toàn cầu một lần nữa được khẳng định khi hệ thống bán vé cho tour diễn thế giới The Eras Tour đã hoàn toàn sập mạng chỉ sau vài phút ngắn ngủi.", content: "<p>Hàng triệu người hâm mộ từ nhiều quốc gia đã trực sẵn trước màn hình máy tính từ đêm hôm trước, nhưng đa số đành ngậm ngùi tiếc nuối khi toàn bộ vé ở các hạng ghế đều 'bốc hơi' trong chớp mắt. Hiện tượng văn hóa chưa từng có này mang lại doanh thu biểu diễn khổng lồ.</p>", image: "https://picsum.photos/seed/ent2/800/600", publisher: "Kênh 14", time: "11 giờ trước" },
+            { id: "12", category: "Công nghệ", title: "Apple công bố sự kiện WWDC: Toàn thế giới chờ đợi màn 'lột xác' của iOS với AI", summary: "Những người yêu công nghệ và hàng triệu lập trình viên trên toàn cầu đang đếm ngược từng ngày để chờ đón sự kiện WWDC thường niên của gã khổng lồ Apple.", content: "<p>Các nhà phân tích rò rỉ uy tín nhất đều đồng loạt dự đoán rằng năm nay sẽ là cột mốc bản lề mang tính lịch sử, khi 'nhà Táo' buộc phải phô diễn sức mạnh trong cuộc đua trí tuệ nhân tạo. Tâm điểm của sự kiện sẽ là phiên bản hệ điều hành iOS mới nhất.</p>", image: "https://picsum.photos/seed/tech2/800/600", publisher: "Zing News", time: "12 giờ trước" },
+            { id: "13", category: "Thời sự", title: "Các địa phương triển khai khẩn cấp phương án ứng phó với diễn biến thời tiết cực đoan", summary: "Trung tâm Dự báo Khí tượng Thủy văn Quốc gia vừa phát đi những cảnh báo khẩn cấp về sự quay trở lại của hiện tượng El Nino với cường độ mạnh chưa từng thấy.", content: "<p>Đứng trước tình hình khẩn cấp, chính phủ đã yêu cầu Ban chỉ đạo Quốc gia về Phòng chống thiên tai cùng chính quyền các địa phương kích hoạt chế độ trực ban 24/24. Hàng loạt phương án cấp bách đã được diễn tập, bao gồm việc gia cố hàng ngàn km đê biển.</p>", image: "https://picsum.photos/seed/news3/800/600", publisher: "Báo Pháp Luật", time: "13 giờ trước" },
+            { id: "14", category: "Kinh tế", title: "Thị trường bất động sản ghi nhận tín hiệu phục hồi rõ nét sau các chính sách gỡ vướng", summary: "Sau một chu kỳ dài rơi vào trạng thái 'ngủ đông' với thanh khoản sụt giảm nghiêm trọng, thị trường bất động sản cuối cùng đã phát ra những tín hiệu ấm dần lên.", content: "<p>Số liệu thống kê từ các sàn giao dịch lớn cho thấy lượng quan tâm và chốt đơn các sản phẩm căn hộ chung cư phân khúc trung cấp đã tăng vọt hơn 30% so với quý trước. Sự đảo chiều ngoạn mục này có được là nhờ hàng loạt các chỉ đạo quyết liệt từ Chính phủ nhằm tháo gỡ điểm nghẽn pháp lý.</p>", image: "https://picsum.photos/seed/eco3/800/600", publisher: "Cafef", time: "14 giờ trước" },
+            { id: "15", category: "Thế giới", title: "Liên minh Châu Âu chính thức thông qua đạo luật lịch sử về quản lý Trí tuệ nhân tạo", summary: "Sau nhiều năm tranh luận căng thẳng, Nghị viện Châu Âu đã chính thức bỏ phiếu thông qua Đạo luật Trí tuệ nhân tạo (AI Act), đánh dấu lần đầu tiên trên thế giới có bộ luật toàn diện.", content: "<p>Bộ luật thiết lập một khuôn khổ phân loại rủi ro cực kỳ chi tiết, trong đó cấm hoàn toàn các ứng dụng AI được coi là 'rủi ro không thể chấp nhận được'. Đối với các hệ thống AI có rủi ro cao, các nhà phát triển sẽ phải tuân thủ các quy định nghiêm ngặt về minh bạch và giám sát.</p>", image: "https://picsum.photos/seed/world3/800/600", publisher: "Thế Giới Số", time: "15 giờ trước" },
+            { id: "16", category: "Công nghệ", title: "Kính thực tế ảo thế hệ mới: Kỷ nguyên Metaverse đã chính thức bắt đầu", summary: "Các tập đoàn công nghệ lớn vừa đồng loạt tung ra các mẫu kính thực tế ảo (VR/AR) với thiết kế mỏng nhẹ như kính râm thông thường.", content: "<p>Hỗ trợ độ phân giải 8K và điều khiển bằng suy nghĩ, đây được xem là bước ngoặt thay đổi hoàn toàn cách con người làm việc, giải trí trong tương lai không xa, đưa thế giới ảo vào cuộc sống thực.</p>", image: "https://picsum.photos/seed/tech3/800/600", publisher: "Số Hóa", time: "16 giờ trước" },
+            { id: "17", category: "Thời sự", title: "Lễ khánh thành Sân bay Long Thành giai đoạn 1: Động lực cất cánh cho kinh tế", summary: "Sáng nay, siêu dự án Cảng hàng không quốc tế Long Thành giai đoạn 1 đã chính thức cắt băng khánh thành và đón chuyến bay thương mại đầu tiên.", content: "<p>Dự án này dự kiến sẽ nâng tầm hạ tầng giao thông và logistics của khu vực kinh tế trọng điểm phía Nam, tạo hàng chục ngàn việc làm và thu hút nguồn vốn đầu tư khổng lồ từ quốc tế.</p>", image: "https://picsum.photos/seed/news4/800/600", publisher: "VTV News", time: "17 giờ trước" },
+            { id: "18", category: "Kinh tế", title: "Chỉ số VN-Index vượt ngưỡng kháng cự quan trọng nhờ dòng vốn khối ngoại", summary: "Sau nhiều tuần giằng co, thị trường chứng khoán Việt Nam đã chính thức bứt phá vượt qua ngưỡng kháng cự tâm lý quan trọng.", content: "<p>Nhờ động lực mua ròng liên tiếp từ các quỹ đầu tư nước ngoài, sắc xanh lan tỏa mạnh mẽ trên toàn bộ các nhóm ngành dẫn dắt. Khối lượng giao dịch cũng tăng đột biến cho thấy niềm tin của nhà đầu tư đã trở lại.</p>", image: "https://picsum.photos/seed/eco4/800/600", publisher: "Diễn Đàn Đầu Tư", time: "18 giờ trước" },
+            { id: "19", category: "Thế giới", title: "Nhật Bản chạy thử nghiệm thành công tàu điện từ đạt tốc độ 600 km/h", summary: "Tuyến đường sắt đệm từ trường (Maglev) nối liền Tokyo và Nagoya vừa thực hiện chuyến chạy thử nghiệm không tải thành công.", content: "<p>Tàu đạt vận tốc tối đa lên tới 600km/h. Đây được xem là đỉnh cao công nghệ giao thông công cộng của xứ sở hoa anh đào, giúp rút ngắn thời gian di chuyển giữa các thành phố lớn xuống chỉ còn một nửa.</p>", image: "https://picsum.photos/seed/world4/800/600", publisher: "VietnamNet", time: "19 giờ trước" },
+            { id: "20", category: "Thể thao", title: "Kỷ lục thế giới mới tại cự ly Marathon nam bị xô đổ tại Berlin", summary: "Một vận động viên người Kenya vừa làm nên điều không tưởng khi hoàn thành quãng đường 42.195km với thời gian dưới mốc 2 giờ đồng hồ.", content: "<p>Anh đã ghi tên mình vào ngôi đền huyền thoại của làng điền kinh thế giới. Đôi giày áp dụng công nghệ trợ lực thế hệ mới cũng trở thành tâm điểm bàn tán của giới chuyên môn sau cuộc đua kỷ lục này.</p>", image: "https://picsum.photos/seed/sport3/800/600", publisher: "Thể Thao 247", time: "20 giờ trước" },
+            { id: "21", category: "Giải trí", title: "Nhóm nhạc nữ K-pop phá vỡ kỷ lục lượt xem Youtube trong 24 giờ đầu tiên", summary: "Video âm nhạc mới nhất của nhóm nhạc nữ đình đám xứ Hàn vừa xô đổ mọi kỷ lục nền tảng YouTube khi thu hút hơn 120 triệu lượt xem chỉ sau vỏn vẹn 24 tiếng.", content: "<p>Thành tích này củng cố vị thế vững chắc của làn sóng Hallyu trên bản đồ âm nhạc thế giới. Giai điệu bắt tai cùng vũ đạo đồng đều đã nhanh chóng trở thành trào lưu cover trên khắp các nền tảng mạng xã hội.</p>", image: "https://picsum.photos/seed/ent3/800/600", publisher: "Kênh 14", time: "21 giờ trước" },
+            { id: "22", category: "Công nghệ", title: "Chip lượng tử thương mại đầu tiên ra mắt: Tốc độ xử lý gấp hàng triệu lần", summary: "Giới khoa học máy tính toàn cầu vừa chứng kiến một bước tiến vĩ đại khi con chip lượng tử đầu tiên được thương mại hóa thành công.", content: "<p>Thay vì hoạt động dựa trên bit nhị phân, bộ vi xử lý này sử dụng qubit để giải bài toán phức tạp trong vài giây thay vì hàng vạn năm như siêu máy tính truyền thống, mở ra kỷ nguyên mới cho y học và mật mã học.</p>", image: "https://picsum.photos/seed/tech4/800/600", publisher: "Tinh Tế", time: "22 giờ trước" },
+            { id: "23", category: "Kinh tế", title: "Làn sóng FDI đổ mạnh vào lĩnh vực năng lượng xanh và sản xuất bán dẫn", summary: "Trong nửa đầu năm nay, Việt Nam liên tục đón nhận hàng loạt dự án đầu tư trực tiếp nước ngoài (FDI) tỷ đô đến từ các tập đoàn công nghệ toàn cầu.", content: "<p>Trọng điểm đầu tư đang dịch chuyển mạnh mẽ sang năng lượng tái tạo, vi mạch bán dẫn và trung tâm dữ liệu. Đây là tín hiệu tích cực cho thấy sức hấp dẫn của môi trường đầu tư kinh doanh tại Việt Nam.</p>", image: "https://picsum.photos/seed/eco5/800/600", publisher: "Kinh Tế Sài Gòn", time: "23 giờ trước" },
+            { id: "24", category: "Thời sự", title: "Chính thức triển khai cấp thẻ Căn cước mới tích hợp sinh trắc học mống mắt", summary: "Bộ Công an bắt đầu triển khai đồng loạt việc cấp thẻ Căn cước mẫu mới cho công dân trên phạm vi toàn quốc.", content: "<p>Điểm nổi bật nhất của thẻ mới là việc thu thập bổ sung dữ liệu sinh trắc học mống mắt, giúp nâng cao tối đa độ bảo mật và tiện ích khi giao dịch ngân hàng, y tế hay các thủ tục hành chính công trực tuyến.</p>", image: "https://picsum.photos/seed/news5/800/600", publisher: "Báo Pháp Luật", time: "1 ngày trước" },
+            { id: "25", category: "Thế giới", title: "Kính viễn vọng James Webb phát hiện siêu Trái Đất có dấu hiệu của sự sống", summary: "Một nghiên cứu chấn động vừa được công bố trên tạp chí Nature cho biết kính viễn vọng không gian mạnh nhất thế giới đã phân tích được bầu khí quyển của một hành tinh lạ.", content: "<p>Tại đó, họ tìm thấy nồng độ lớn khí Metan và CO2 - những tín hiệu tiềm năng của sự sống. Phát hiện này củng cố hy vọng về việc con người không hề đơn độc trong vũ trụ bao la.</p>", image: "https://picsum.photos/seed/world5/800/600", publisher: "Khoa Học", time: "1 ngày trước" },
+            { id: "26", category: "Thể thao", title: "Đội tuyển bóng đá nữ Việt Nam lập kỷ lục vô địch SEA Games 5 lần liên tiếp", summary: "Các cô gái vàng của thể thao Việt Nam đã chiến đấu kiên cường trong trận chung kết để đánh bại kỳ phùng địch thủ Thái Lan với tỷ số sát nút.", content: "<p>Chiến thắng này giúp đội tuyển nữ thiết lập kỷ lục vô tiền khoáng hậu tại đấu trường Đại hội Thể thao Đông Nam Á, mang lại niềm tự hào to lớn cho hàng triệu người hâm mộ nước nhà.</p>", image: "https://picsum.photos/seed/sport4/800/600", publisher: "Zing Thể Thao", time: "1 ngày trước" },
+            { id: "27", category: "Giải trí", title: "Series hoạt hình dã sử Việt vươn lên Top 1 thịnh hành trên Netflix toàn cầu", summary: "Lần đầu tiên trong lịch sử, một bộ phim hoạt hình do 100% ekip Việt Nam sản xuất đã vượt qua hàng loạt bom tấn Hollywood.", content: "<p>Bộ phim đã chiếm giữ vị trí top 1 xem nhiều nhất trên nền tảng phát trực tuyến Netflix tại hơn 50 quốc gia vùng lãnh thổ, nhờ cốt truyện hào hùng và chất lượng đồ họa sánh ngang với các studio quốc tế.</p>", image: "https://picsum.photos/seed/ent4/800/600", publisher: "Giải Trí Việt", time: "1 ngày trước" },
+            { id: "28", category: "Công nghệ", title: "Cách mạng công nghiệp xe điện: Ra mắt mẫu pin sạc 10 phút đi được 1000km", summary: "Một liên doanh sản xuất pin công nghệ cao vừa công bố đột phá vật liệu pin thể rắn mới nhất dành cho xe điện.", content: "<p>Công nghệ này cho phép các dòng ô tô điện trong tương lai có thể di chuyển quãng đường 1000km chỉ sau một lần cắm sạc siêu tốc 10 phút. Điều này sẽ xóa bỏ hoàn toàn nỗi lo hết pin của người dùng và thúc đẩy nhanh quá trình chuyển đổi xanh.</p>", image: "https://picsum.photos/seed/tech5/800/600", publisher: "AutoPro", time: "1 ngày trước" },
+            { id: "29", category: "Kinh tế", title: "Ngành du lịch Việt Nam bứt tốc, đón lượng khách quốc tế vượt mức kỷ lục", summary: "Với chính sách thị thực thông thoáng và các chiến dịch quảng bá hình ảnh đất nước đậm đà bản sắc, ngành công nghiệp không khói của Việt Nam đã chứng kiến sự phục hồi mạnh mẽ.", content: "<p>Thống kê cho thấy lượng khách quốc tế đã vượt xa mức kỷ lục trước đại dịch, đóng góp hàng trăm ngàn tỷ đồng vào doanh thu dịch vụ lưu trú và ăn uống, tạo công ăn việc làm cho hàng triệu lao động địa phương.</p>", image: "https://picsum.photos/seed/eco6/800/600", publisher: "Báo Du Lịch", time: "2 ngày trước" },
+            { id: "30", category: "Thời sự", title: "Tuyến Metro Bến Thành - Suối Tiên chính thức bước vào giai đoạn khai thác thương mại", summary: "Sau hơn một thập kỷ ròng rã thi công và chờ đợi, tuyến đường sắt đô thị đầu tiên của TP.HCM đã chính thức cắt băng khánh thành và phục vụ người dân.", content: "<p>Sự kiện này được kỳ vọng sẽ giải quyết triệt để nạn kẹt xe cửa ngõ phía Đông, giảm thiểu ô nhiễm môi trường và hình thành thói quen sử dụng phương tiện công cộng văn minh, hiện đại cho người dân thành phố mang tên Bác.</p>", image: "https://picsum.photos/seed/news6/800/600", publisher: "Tuổi Trẻ", time: "2 ngày trước" }
+        ];
+
+        // Hàm chuyển hướng an toàn
+        function goToPage(url) {
+            if (window.location.protocol === 'blob:') {
+                alert("Lệnh chuyển trang đến " + url + " đã được ghi nhận. Hãy chạy trên Live Server để chuyển trang thật!");
+            } else {
+                try { window.location.href = url; } catch(e) {}
+            }
+        }
+
+        // ==========================================
+        // QUẢN LÝ TÀI KHOẢN (Auth)
+        // ==========================================
+        function renderAuth() {
+            const user = localStorage.getItem('currentUser'); 
+            const authSection = document.getElementById('auth-section');
+            const mobileAuthSection = document.getElementById('mobile-auth-section');
+            
+            if (user) {
+                const desktopLoggedIn = `
+                    <div class="relative group cursor-pointer flex items-center h-full">
+                        <div class="flex items-center gap-2 py-3">
+                            <i class="fas fa-user-circle text-2xl text-gray-400"></i>
+                            <span class="font-medium text-gray-700 text-[14px]">Chào, <strong class="text-[#d9230f]">${user}</strong></span>
+                        </div>
+                        <div class="absolute right-0 top-full pt-1 w-48 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50">
+                            <div class="bg-white rounded-xl shadow-[0_5px_15px_rgba(0,0,0,0.1)] border border-gray-100 overflow-hidden">
+                                <div class="px-4 py-3 border-b border-gray-50 bg-gray-50/50">
+                                    <p class="text-[12px] text-gray-500">Tài khoản của bạn</p>
+                                    <p class="text-sm font-bold text-gray-800 truncate">${user}</p>
+                                </div>
+                                ${localStorage.getItem('currentRole') === 'admin' ? `<button onclick="goToPage('admin.html')" class="w-full text-left block px-4 py-2.5 text-[13px] text-blue-600 hover:bg-blue-50 font-bold transition border-b border-gray-100"><i class="fas fa-cogs mr-2 w-4 text-center"></i> Quản trị Admin</button>` : ''}
+                                <div class="py-1">
+                                    <button onclick="logout()" class="w-full text-left block px-4 py-2.5 text-[13px] text-red-600 hover:bg-red-50 font-bold transition"><i class="fas fa-sign-out-alt mr-2 w-4 text-center"></i> Đăng xuất</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                const mobileLoggedIn = `
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-[#d9230f] text-sm truncate max-w-[80px]">${user}</span>
+                        <button onclick="logout()" class="text-gray-500 hover:text-red-600"><i class="fas fa-sign-out-alt"></i></button>
+                    </div>
+                `;
+
+                if (authSection) authSection.innerHTML = desktopLoggedIn;
+                if (mobileAuthSection) mobileAuthSection.innerHTML = mobileLoggedIn;
+            } else {
+                const desktopLoggedOut = `
+                    <a href="javascript:void(0)" onclick="goToPage('login.html')" class="flex items-center gap-1.5 hover:text-[#d9230f] font-medium transition text-[14px]">
+                        <i class="fas fa-user-circle text-lg"></i> Đăng nhập / Đăng ký
+                    </a>
+                `;
+                const mobileLoggedOut = `<a href="javascript:void(0)" onclick="goToPage('login.html')" class="text-gray-600 hover:text-[#d9230f] text-xl transition"><i class="fas fa-user-circle"></i></a>`;
+
+                if (authSection) authSection.innerHTML = desktopLoggedOut;
+                if (mobileAuthSection) mobileAuthSection.innerHTML = mobileLoggedOut;
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('currentUser');
+            localStorage.removeItem('currentRole');
+            location.reload();
+        }
+
+        // ==========================================
+        // RENDER GIAO DIỆN TRANG CHỦ & TÌM KIẾM
+        // ==========================================
+        async function fetchNews() {
+            // ĐÃ SỬA LỖI Ở ĐÂY: Vô hiệu hóa việc tải từ file db.json cũ của bạn
+            // (vì file db.json cũ đó sẽ đè mất 30 bài báo siêu dài có sẵn trong code này)
+            allNews = fallbackData;
+            renderHome(allNews);
+            
+            /* Đoạn mã đọc db.json đã được ẩn đi:
+            try {
+                const res = await fetch('db.json');
+                const data = await res.json();
+                allNews = data.news || fallbackData;
+            } catch(e) {
+                console.log("Dùng dữ liệu dự phòng vì không fetch được db.json");
+                allNews = fallbackData;
+            }
+            */
+        }
+
+        // TÍNH NĂNG TÌM KIẾM MỚI BỔ SUNG
+        document.getElementById('search-input').addEventListener('input', function(e) {
+            const keyword = e.target.value.toLowerCase().trim();
+            const filtered = allNews.filter(n => n.title.toLowerCase().includes(keyword) || n.summary.toLowerCase().includes(keyword));
+            
+            // Hiện trang chủ, ẩn trang chi tiết
+            document.getElementById('home-view').classList.remove('hidden');
+            document.getElementById('post-view').classList.add('hidden');
+            document.getElementById('back-btn').classList.add('hidden');
+            document.getElementById('header-divider').classList.add('hidden');
+            
+            const titleContainer = document.getElementById('category-title-container');
+            const divider = document.getElementById('divider-line');
+            const recentTitle = document.getElementById('recent-news-title');
+            
+            if (keyword !== '') {
+                titleContainer.classList.remove('hidden');
+                document.getElementById('category-title').innerText = "Tìm kiếm: " + keyword;
+                divider.classList.add('hidden');
+                recentTitle.classList.add('hidden');
+            } else {
+                titleContainer.classList.add('hidden');
+                divider.classList.remove('hidden');
+                recentTitle.classList.remove('hidden');
+            }
+            renderHome(filtered);
+        });
+
+        function renderHome(newsArray) {
+            const heroMain = document.getElementById('hero-main');
+            const heroSide = document.getElementById('hero-side');
+            const newsList = document.getElementById('news-list');
+            const latestWidget = document.getElementById('latest-news-widget');
+
+            if (newsArray.length === 0) {
+                heroMain.innerHTML = `<div class="p-10 text-center text-gray-500 font-bold w-full bg-gray-50 rounded-xl">Không tìm thấy bài viết nào phù hợp!</div>`;
+                heroSide.innerHTML = '';
+                newsList.innerHTML = '';
+                return;
+            }
+
+            // Bài to nhất (Hero Main)
+            const mainNews = newsArray[0];
+            heroMain.innerHTML = `
+                <div class="news-card cursor-pointer group h-full relative rounded-xl overflow-hidden border border-gray-100" onclick="openPost('${mainNews.id}')">
+                    <div class="img-container h-64 md:h-80 w-full relative">
+                        <img src="${mainNews.image}" class="w-full h-full object-cover">
+                        <div class="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/90 to-transparent p-4 md:p-6 pt-20">
+                            <span class="bg-[#d9230f] text-white text-xs font-bold px-2 py-1 rounded shadow mb-2 inline-block">${mainNews.category}</span>
+                            <h1 class="text-2xl md:text-3xl font-black text-white leading-tight">${mainNews.title}</h1>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Bài bên cạnh (Hero Side)
+            heroSide.innerHTML = newsArray.slice(1, 3).map(item => `
+                <div class="news-card cursor-pointer group bg-white rounded-xl shadow-sm border border-gray-100 flex flex-row overflow-hidden" onclick="openPost('${item.id}')">
+                    <div class="w-1/3 img-container h-32 md:h-28"><img src="${item.image}" class="w-full h-full object-cover"></div>
+                    <div class="w-2/3 p-3 flex flex-col justify-center">
+                        <span class="text-[#d9230f] font-bold text-[10px] uppercase mb-1">${item.category}</span>
+                        <h3 class="font-bold text-gray-900 leading-snug line-clamp-3 text-[15px]">${item.title}</h3>
+                    </div>
+                </div>
+            `).join('');
+
+            // Danh sách dưới
+            newsList.innerHTML = newsArray.slice(3).map(item => `
+                <div class="news-card cursor-pointer group flex flex-col md:flex-row gap-4 border-b border-gray-100 pb-5" onclick="openPost('${item.id}')">
+                    <div class="w-full md:w-1/3 img-container h-48 md:h-32 rounded-lg shrink-0"><img src="${item.image}" class="w-full h-full object-cover rounded-lg"></div>
+                    <div class="w-full md:w-2/3 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2 mb-2 text-xs font-bold uppercase"><span class="text-[#d9230f]">${item.category}</span><span class="text-gray-300">•</span><span class="text-gray-500">${item.time}</span></div>
+                            <h3 class="text-lg md:text-xl font-bold text-gray-900 leading-snug mb-2">${item.title}</h3>
+                            <p class="text-gray-600 text-sm line-clamp-2 leading-relaxed">${item.summary}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            // Widget tin bên phải
+            latestWidget.innerHTML = newsArray.slice(0, 5).map(item => `
+                <div class="flex gap-3 py-3 border-b border-gray-50 cursor-pointer group" onclick="openPost('${item.id}')">
+                    <div class="w-20 h-16 shrink-0 img-container rounded"><img src="${item.image}" class="w-full h-full object-cover rounded"></div>
+                    <h4 class="text-sm font-bold text-gray-800 leading-snug group-hover:text-[#d9230f] line-clamp-2">${item.title}</h4>
+                </div>
+            `).join('');
+        }
+
+        // Lọc chuyên mục
+        function filterCategory(cat) {
+            document.getElementById('search-input').value = ''; // Reset thanh tìm kiếm
+            
+            document.querySelectorAll('.nav-item').forEach(el => {
+                if(el.getAttribute('data-cat') === cat) el.classList.add('active');
+                else el.classList.remove('active');
+            });
+            const filtered = cat === 'Tất cả' ? allNews : allNews.filter(n => n.category === cat);
+            
+            const titleContainer = document.getElementById('category-title-container');
+            const divider = document.getElementById('divider-line');
+            const recentTitle = document.getElementById('recent-news-title');
+            
+            if (cat !== 'Tất cả') {
+                titleContainer.classList.remove('hidden');
+                document.getElementById('category-title').innerText = "Chuyên mục: " + cat;
+                divider.classList.add('hidden');
+                recentTitle.classList.add('hidden');
+            } else {
+                titleContainer.classList.add('hidden');
+                divider.classList.remove('hidden');
+                recentTitle.classList.remove('hidden');
+            }
+            renderHome(filtered);
+        }
+
+        // ==========================================
+        // SPA: XỬ LÝ ẨN/HIỆN TRANG VÀ BÌNH LUẬN
+        // ==========================================
+        function goHome() {
+            document.getElementById('home-view').classList.remove('hidden');
+            document.getElementById('post-view').classList.add('hidden');
+            document.getElementById('back-btn').classList.add('hidden');
+            document.getElementById('header-divider').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openPost(id) {
+            const article = allNews.find(n => n.id === id);
+            if(!article) return;
+
+            // Đổi giao diện
+            document.getElementById('home-view').classList.add('hidden');
+            document.getElementById('post-view').classList.remove('hidden');
+            document.getElementById('back-btn').classList.remove('hidden');
+            document.getElementById('header-divider').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // Gắn ID hiện tại để phần Bình luận dùng chung
+            currentViewedPostId = id;
+
+            // Render Nội dung ĐỘNG cho từng bài viết (Sửa lỗi cho bạn)
+            document.getElementById('post-content').innerHTML = `
+                <div class="mb-5 text-sm text-gray-500 font-bold uppercase tracking-wide">
+                    <span class="text-[#d9230f] bg-red-50 px-3 py-1 rounded">${article.category}</span> 
+                    <span class="ml-3"><i class="far fa-clock"></i> ${article.time}</span>
+                </div>
+                <h1 class="text-3xl md:text-4xl font-black text-gray-900 mb-6 leading-tight">${article.title}</h1>
+                <p class="text-lg text-gray-700 font-medium italic mb-6 border-l-4 border-[#d9230f] pl-4 bg-gray-50 py-2 pr-2 rounded-r-lg">${article.summary}</p>
+                <div class="mb-8 rounded-xl overflow-hidden shadow-sm">
+                    <img src="${article.image}" alt="Ảnh bìa" class="w-full h-auto object-cover max-h-[500px]">
+                </div>
+                <div class="text-gray-800 text-[17px] leading-relaxed space-y-5">
+                    <!-- Đây là nơi nội dung dài của bạn xuất hiện -->
+                    ${article.content || `<p>${article.summary}</p><p>Nội dung chi tiết đang được cập nhật...</p>`}
+                    <p class="text-right font-bold text-gray-800 mt-8 text-sm uppercase tracking-wide">Nguồn: ${article.publisher}</p>
+                </div>
+            `;
+
+            // Render Sidebar
+            document.getElementById('post-sidebar-news').innerHTML = allNews.slice(0, 4).map(item => `
+                <div class="flex gap-3 cursor-pointer group" onclick="openPost('${item.id}')">
+                    <div class="w-20 h-16 shrink-0 rounded overflow-hidden"><img src="${item.image}" class="w-full h-full object-cover group-hover:scale-110 transition"></div>
+                    <h4 class="text-sm font-bold text-gray-800 leading-snug group-hover:text-[#d9230f] line-clamp-2">${item.title}</h4>
+                </div>
+            `).join('');
+
+            // Kích hoạt các hàm của BÌNH LUẬN
+            renderCommentForm();
+            loadComments();
+        }
+
+        // ==========================================
+        // KHỐI LOGIC BÌNH LUẬN (GIỮ LẠI NỘI DUNG CỦA BẠN)
+        // ==========================================
+        function renderCommentForm() {
+            const user = localStorage.getItem('currentUser');
+            const container = document.getElementById('comment-form-container');
+            
+            if (user) {
+                container.innerHTML = `
+                    <div class="flex gap-3 sm:gap-4 items-start">
+                        <div class="w-12 h-12 bg-red-100 text-[#da251d] rounded-full flex items-center justify-center font-bold text-xl flex-shrink-0 border border-red-200">
+                            ${user.charAt(0).toUpperCase()}
+                        </div>
+                        <div class="flex-1">
+                            <textarea id="comment-input" rows="3" class="w-full border border-gray-300 rounded-xl p-4 text-[15px] focus:outline-none focus:border-[#d9230f] focus:ring-1 focus:ring-[#d9230f] transition-colors resize-none" placeholder="Chia sẻ ý kiến của bạn, ${user}..."></textarea>
+                            <div class="flex justify-end mt-3">
+                                <button onclick="submitComment()" class="bg-[#d9230f] hover:bg-[#b91c14] text-white font-bold py-2.5 px-6 rounded-lg transition-colors shadow-md">
+                                    <i class="fas fa-paper-plane mr-2"></i> Gửi bình luận
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <div class="bg-gray-50 p-8 rounded-xl text-center border border-gray-200">
+                        <div class="text-4xl text-gray-300 mb-3"><i class="fas fa-comments"></i></div>
+                        <p class="text-gray-600 font-medium mb-4">Vui lòng đăng nhập để tham gia bình luận.</p>
+                        <a href="javascript:void(0)" onclick="goToPage('login.html')" class="inline-block bg-[#d9230f] hover:bg-[#b91c14] text-white font-bold py-2.5 px-8 rounded-lg transition shadow-md">Đăng nhập ngay</a>
+                    </div>
+                `;
+            }
+        }
+
+        function loadComments() {
+            if(!currentViewedPostId) return;
+            let comments = JSON.parse(localStorage.getItem('comments_post_' + currentViewedPostId));
+            
+            // ĐÃ SỬA LỖI: Nếu mảng bình luận bị rỗng (do bạn đã lưu xóa từ trước),
+            // Hệ thống sẽ bắt buộc đẩy lại 2 bình luận gốc của bạn để không bao giờ bị trắng trơn!
+            if ((!comments || comments.length === 0) && currentViewedPostId === '1') {
+                comments = [
+                    { id: 1, author: "Nguyễn Văn A", content: "Bài viết phân tích rất hay và đúng với thực tế hiện nay. Cảm ơn tác giả!", time: "2 giờ trước", likes: 12 },
+                    { id: 2, author: "Trần Thị B", content: "Thông tin rất hữu ích, mong báo sẽ cập nhật thêm nhiều tin tức như thế này nữa.", time: "5 giờ trước", likes: 5 }
+                ];
+                localStorage.setItem('comments_post_' + currentViewedPostId, JSON.stringify(comments));
+            } else if (!comments) {
+                comments = [];
+            }
+            
+            document.getElementById('comment-count').innerText = comments.length;
+            const listContainer = document.getElementById('comments-list');
+            
+            if (comments.length === 0) {
+                listContainer.innerHTML = '<p class="text-gray-400 text-center italic py-6">Chưa có bình luận nào. Hãy là người đầu tiên chia sẻ ý kiến!</p>';
+                return;
+            }
+
+            listContainer.innerHTML = comments.map(cmt => `
+                <div class="flex gap-4 border-b border-gray-100 pb-6 last:border-0 last:pb-0">
+                    <div class="w-10 h-10 bg-gray-200 text-gray-600 rounded-full flex items-center justify-center font-bold text-xl flex-shrink-0">
+                        ${cmt.author.charAt(0).toUpperCase()}
+                    </div>
+                    <div class="flex-1 bg-gray-50 p-4 rounded-2xl rounded-tl-none border border-gray-100">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-bold text-gray-900">${cmt.author}</h4>
+                            <span class="text-[13px] text-gray-500"><i class="far fa-clock mr-1"></i> ${cmt.time}</span>
+                        </div>
+                        <p class="text-gray-700 leading-relaxed">${cmt.content}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function submitComment() {
+            const inputField = document.getElementById('comment-input');
+            const content = inputField.value.trim();
+            
+            if (!content) {
+                alert("Bạn chưa nhập nội dung bình luận!");
+                return;
+            }
+
+            const comments = JSON.parse(localStorage.getItem('comments_post_' + currentViewedPostId)) || [];
+            const newComment = {
+                id: Date.now(),
+                author: localStorage.getItem('currentUser'),
+                content: content,
+                time: new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
+            };
+
+            comments.unshift(newComment); 
+            localStorage.setItem('comments_post_' + currentViewedPostId, JSON.stringify(comments));
+            
+            inputField.value = ''; 
+            loadComments(); 
+        }
+
+        // Chạy khởi tạo ban đầu
+        renderAuth();
+        fetchNews();
+
+    </script>
+</body>
+</html>

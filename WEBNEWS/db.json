@@ -1,0 +1,104 @@
+{
+  "news": [
+    {
+      "id": "1",
+      "title": "ChatGPT và AI tạo sinh: Cơ hội hay Thách thức?",
+      "summary": "Sự phát triển nhanh chóng của AI đang làm thay đổi cách làm việc.",
+      "image": "https://picsum.photos/seed/tech1/800/450",
+      "publisher": "Thanh Niên",
+      "time": "2 giờ trước",
+      "category": "Thời sự"
+    },
+    {
+      "id": "2",
+      "title": "Thị trường Bất động sản 2026",
+      "summary": "Dấu hiệu phục hồi rõ rệt sau thời gian dài đóng băng.",
+      "image": "https://picsum.photos/seed/house/800/450",
+      "publisher": "Tuổi Trẻ",
+      "time": "5 giờ trước",
+      "category": "Kinh tế"
+    },
+    {
+      "id": "3",
+      "title": "Top 5 hòn đảo hoang sơ tuyệt đẹp",
+      "summary": "Khám phá những điểm đến mới lạ cho kỳ nghỉ hè.",
+      "image": "https://picsum.photos/seed/island/800/450",
+      "publisher": "VnExpress",
+      "time": "12 giờ trước",
+      "category": "Giải trí"
+    },
+    {
+      "id": "4",
+      "title": "Đội tuyển Việt Nam chuẩn bị World Cup",
+      "summary": "Danh sách tập trung mới nhất với nhiều gương mặt trẻ.",
+      "image": "https://picsum.photos/seed/soccer/800/450",
+      "publisher": "Dân Trí",
+      "time": "1 ngày trước",
+      "category": "Thể thao"
+    },
+    {
+      "id": "5",
+      "title": "Giá vàng biến động mạnh",
+      "summary": "Thị trường vàng đồng loạt chao đảo.",
+      "image": "https://picsum.photos/seed/gold/800/450",
+      "publisher": "Vietnamnet",
+      "time": "2 ngày trước",
+      "category": "Kinh tế"
+    },
+    {
+      "id": "6",
+      "title": "Lịch thi đấu Vòng Chung Kết Euro 2024",
+      "summary": "Cập nhật lịch thi đấu mới nhất và kết quả các bảng đấu cực kỳ hấp dẫn.",
+      "image": "https://picsum.photos/seed/sport/800/450",
+      "publisher": "Thể Thao",
+      "time": "3 giờ trước",
+      "category": "Thể thao"
+    },
+    {
+      "id": "7",
+      "title": "Chủ tịch FED phát biểu về định hướng lãi suất",
+      "summary": "Ngân hàng trung ương Mỹ tiếp tục duy trì mức lãi suất cao để kiềm chế lạm phát.",
+      "image": "https://picsum.photos/seed/money/800/450",
+      "publisher": "Kinh Tế",
+      "time": "6 giờ trước",
+      "category": "Kinh tế"
+    },
+    {
+      "id": "8",
+      "title": "Xe điện tiếp tục chiếm lĩnh thị trường ô tô toàn cầu",
+      "summary": "Doanh số xe điện phá vỡ kỷ lục trong năm nay, các hãng xe đua nhau giảm giá.",
+      "image": "https://picsum.photos/seed/car/800/450",
+      "publisher": "Công Nghệ",
+      "time": "10 giờ trước",
+      "category": "Thế giới"
+    },
+    {
+      "id": "9",
+      "title": "Khai mạc Lễ hội Ánh sáng quốc tế 2026",
+      "summary": "Hàng triệu du khách đổ về chiêm ngưỡng những tác phẩm nghệ thuật ánh sáng độc đáo.",
+      "image": "https://picsum.photos/seed/light/800/450",
+      "publisher": "Du Lịch",
+      "time": "14 giờ trước",
+      "category": "Giải trí"
+    },
+    {
+      "id": "10",
+      "title": "Bước tiến mới trong điều trị bệnh mãn tính",
+      "summary": "Các nhà khoa học vừa thử nghiệm thành công một phương pháp mới an toàn hơn.",
+      "image": "https://picsum.photos/seed/health/800/450",
+      "publisher": "Sức Khỏe",
+      "time": "1 ngày trước",
+      "category": "Thời sự"
+    },
+    {
+      "id": "11",
+      "title": "Khám phá ẩm thực đường phố Hà Nội",
+      "summary": "Những món ăn không thể bỏ qua khi đến thủ đô vào mùa thu.",
+      "image": "https://picsum.photos/seed/food/800/450",
+      "publisher": "Ẩm Thực",
+      "time": "3 giờ trước",
+      "category": "Giải trí"
+    }
+  ],
+  "comments": []
+}

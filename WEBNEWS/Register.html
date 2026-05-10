@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng ký tài khoản</title>
+    <!-- Nhúng Tailwind CSS để hỗ trợ style -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-[#f3f4f6] flex items-center justify-center p-4 font-sans">
+    
+    <div class="bg-white rounded-[2rem] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] w-full max-w-[420px] p-8 md:p-10 flex flex-col items-center relative">
+        <div class="bg-[#da251d] text-white font-bold px-4 py-1.5 rounded-lg mb-6 text-lg tracking-wide shadow-[0_4px_10px_-2px_rgba(218,37,29,0.5)]">
+            BÁO
+        </div>
+
+        <h1 class="text-2xl font-extrabold text-[#111827] mb-2 text-center">Tạo tài khoản mới</h1>
+        <p class="text-[#6b7280] text-[15px] mb-8 text-center px-4">Đăng ký để lưu tin tức, bình luận và trải nghiệm đầy đủ tính năng</p>
+
+        <form id="auth-form" class="w-full flex flex-col gap-4">
+            
+            <div class="flex flex-col gap-1.5">
+                <label class="text-sm font-bold text-[#374151]">Tên đăng nhập / Email</label>
+                <input type="text" id="reg-username" required placeholder="Ví dụ: nguyenvan123" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-[#1f2937] text-[15px] focus:outline-none focus:border-[#da251d] focus:ring-1 focus:ring-[#da251d] transition-colors placeholder-gray-400">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label class="text-sm font-bold text-[#374151]">Mật khẩu</label>
+                <input type="password" id="reg-password" required placeholder="Nhập mật khẩu" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-[#1f2937] text-[15px] focus:outline-none focus:border-[#da251d] focus:ring-1 focus:ring-[#da251d] transition-colors placeholder-gray-400">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label class="text-sm font-bold text-[#374151]">Xác nhận mật khẩu</label>
+                <input type="password" id="reg-confirm" required placeholder="Nhập lại mật khẩu" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-[#1f2937] text-[15px] focus:outline-none focus:border-[#da251d] focus:ring-1 focus:ring-[#da251d] transition-colors placeholder-gray-400">
+            </div>
+
+            <div class="flex flex-col gap-1.5 mt-2 border-t border-gray-100 pt-4">
+                <label class="text-sm font-bold text-[#374151]">Tên hiển thị của bạn</label>
+                <input type="text" id="display-name" required placeholder="Ví dụ: Nguyễn Văn A" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-[#1f2937] text-[15px] focus:outline-none focus:border-[#da251d] focus:ring-1 focus:ring-[#da251d] transition-colors placeholder-gray-400">
+            </div>
+
+            <button type="submit" class="w-full bg-[#da251d] text-white font-bold text-[16px] rounded-xl py-3.5 mt-2 hover:bg-[#b91c14] transition-colors shadow-[0_8px_20px_-6px_rgba(218,37,29,0.5)]">
+                Đăng ký tài khoản
+            </button>
+        </form>
+
+        <div class="mt-6 flex flex-col items-center gap-3 w-full">
+            <a href="javascript:void(0)" onclick="goToPage('login.html')" class="text-[14px] text-[#4b5563] hover:text-[#da251d] transition-colors font-medium">Đã có tài khoản? Đăng nhập ngay</a>
+            <a href="javascript:void(0)" onclick="goToPage('index.html')" class="text-[14px] text-[#6b7280] hover:text-[#374151] transition-colors">Quay lại trang chủ</a>
+        </div>
+    </div>
+
+    <script>
+        // Hàm chuyển trang an toàn, tránh lỗi URL khi xem trên Canvas
+        function goToPage(url) {
+            if (window.location.protocol === 'blob:') {
+                alert("Chuyển trang đến " + url + " chỉ hoạt động khi bạn chạy code trên VS Code (Live Server)!");
+            } else {
+                try { window.location.href = url; } 
+                catch(e) { console.error("Lỗi chuyển trang:", e); }
+            }
+        }
+
+        document.getElementById('auth-form').addEventListener('submit', function(e) {
+            e.preventDefault(); 
+            
+            const username = document.getElementById('reg-username').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const confirmPass = document.getElementById('reg-confirm').value;
+            const displayName = document.getElementById('display-name').value.trim();
+            
+            // Mặc định người dùng đăng ký ở đây luôn là Độc giả (reader)
+            const userRole = 'reader';
+            
+            if(password !== confirmPass) {
+                alert("Mật khẩu xác nhận không khớp!");
+                return;
+            }
+
+            let usersList = JSON.parse(localStorage.getItem('usersList')) || [];
+
+            const isExist = usersList.some(user => user.username === username);
+            if(isExist) {
+                alert("Tên đăng nhập này đã được sử dụng! Vui lòng chọn tên khác.");
+                return;
+            }
+
+            // Lưu tài khoản mới
+            const newUser = { username: username, password: password, displayName: displayName, role: userRole };
+            usersList.push(newUser);
+            localStorage.setItem('usersList', JSON.stringify(usersList));
+            
+            // Đăng nhập tự động
+            localStorage.setItem('currentUser', displayName);
+            localStorage.setItem('currentRole', userRole); 
+
+            alert('Đăng ký thành công!');
+            
+            const targetUrl = 'index.html'; // Vì mặc định là độc giả nên luôn về trang chủ
+            
+            if (window.location.protocol === 'blob:') {
+                alert("Tính năng tự động chuyển trang không khả dụng trong bản xem trước Canvas. Vui lòng tải code về và chạy bằng Live Server.");
+            } else {
+                try {
+                    window.location.href = targetUrl;
+                } catch (error) {
+                    console.error("Lỗi tự động chuyển trang:", error);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
